@@ -1,10 +1,29 @@
 #pragma once
+#include <stdexcept>
 #include <string>
 
 struct Config {
     int width;
     int height;
     std::string title;
+};
+
+enum class ConfigError {
+    CannotOpen,
+    ParseError,
+    MissingField,
+    InvalidValue,
+};
+
+class ConfigLoadException : public std::runtime_error {
+public:
+    ConfigLoadException(ConfigError code, const std::string& message)
+        : std::runtime_error(message), code_(code) {}
+
+    [[nodiscard]] ConfigError code() const noexcept { return code_; }
+
+private:
+    ConfigError code_;
 };
 
 // Global configuration object used by the bad implementation.

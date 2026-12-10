@@ -5,12 +5,24 @@ This workshop is about **designing and implementing an error handling strategy**
 The starting code is deliberately messy. Your job is to:
 
 1. Classify the different kinds of failures.
-2. Design a consistent error policy for the module.
+2. Choose one of the two supplied interfaces.
 3. Refactor the implementation to follow that policy.
-4. Handle errors at the call site.
-5. Add tests for both success and failure cases.
+4. Update and run the tests for success and failure cases.
+5. Handle errors at the application boundary.
 
 The focus is not on the file format itself, but on **how the API signals failures** and how callers respond.
+
+## Set up the workshop
+
+Open `error-handling-workshop.sln` in Visual Studio 2026 with **Desktop development with C++** and **Test Adapter for Google Test** installed. The solution uses the v145 toolset and `/std:c++latest`.
+
+1. Open **View > Solution Explorer** if the panel is closed. Right-click the top-level **Solution 'error-handling-workshop'** node and choose **Restore NuGet Packages**. Visual Studio downloads the Google Test package specified by the project.
+2. Right-click the **tests** project in Solution Explorer and choose **Build**.
+3. Open **Test > Test Explorer** and choose **Run All**. Check that the five baseline tests pass before changing any code.
+
+If **Restore NuGet Packages** is missing, open **Tools > NuGet Package Manager > Package Manager Settings**. Under **Package Restore**, enable **Allow NuGet to download missing packages**, then retry. If NuGet cannot find the package, check that **nuget.org** is enabled under **Package Sources**. Its source URL is `https://api.nuget.org/v3/index.json`. [Microsoft's package restore instructions](https://learn.microsoft.com/en-us/nuget/consume-packages/package-restore)
+
+During the refactor, build the **tests** project on its own. It compiles the loader directly, so the old demo call site can wait until Part 5.
 
 ---
 
@@ -33,7 +45,7 @@ My Awesome Game
 ### Sample files are in data/:
 
 * config_ok.txt – valid config.
-* config_missing_field.txt – missing or incomplete line.
+* config_missing_field.txt – only the width line is present.
 * config_invalid_value.txt – values that should be rejected.
 * config_malformed.txt – non-numeric where a number is expected.
 
@@ -58,7 +70,7 @@ By the end of the workshop you should be able to:
 
 ### **Part 1 – Warm-up (Classification Exercise)**
 
-In small groups, consider failures like:
+Spend 15 minutes in pairs or small groups. Consider failures like:
 
 - Config file does not exist.
 - Config file exists but contains non-numeric width/height.
@@ -82,7 +94,7 @@ Be ready to explain your choices.
 
 ---
 
-### **Part 2 – Design a Better Error API**
+### **Part 2 – Choose an Error API**
 
 Look at `bad_config_loader.hpp` and `bad_config_loader.cpp`.
 
@@ -107,35 +119,34 @@ bool load_config(const std::string& path);
 * Logs errors deep inside the loader.
 * Mixes concerns: loading, validation, fallback defaults, logging.
 
-#### Your task
-* On paper (or in comments), design a new API for loading config:
-* Decide what you want the public signature to be.
+Choose one interface. The header already supplies `ConfigError` and `ConfigLoadException`.
 
-#### Example options:
+**Option A — expected**
 
-**Exception-based:**
-
-   `Config load_config(std::string_view path); // throws on error`
-
-**Optional:**
-
-  `std::optional<Config> load_config(std::string_view path);`
-
-**Expected with an error type**
-```
-enum class ConfigError {
-    FileNotFound,
-    ParseError,
-    MissingField,
-    InvalidValue,
-};
-
-std::expected<Config, ConfigError> load_config(std::string_view path);
+```cpp
+std::expected<Config, ConfigError> load_config(const std::string& path);
 ```
 
-You can extend this if needed.
+Return a `Config` on success and a `std::unexpected` holding the error code on failure.
 
-Decide what should be treated as an invariant (checked with assert or similar) versus a recoverable error that the caller must handle.
+**Option B — exceptions**
+
+```cpp
+Config load_config(const std::string& path);
+```
+
+Return a `Config` on success. For a documented load failure, throw a `ConfigLoadException` with the matching code and a useful diagnostic. The caller can inspect `code()` and `what()`.
+
+Both interfaces use the same error policy:
+
+| Input problem | Error code |
+|---|---|
+| The file cannot be opened | `CannotOpen` |
+| A required line is absent, or the title is empty | `MissingField` |
+| A dimension line is not a valid integer | `ParseError` |
+| A parsed dimension is zero or negative | `InvalidValue` |
+
+Use the warm-up to explain why an invalid dimension from the file is a load failure. The code that uses a successfully loaded `Config` can rely on positive dimensions.
 
 ### **Part 3 – Refactor the Loader**
 
@@ -146,49 +157,36 @@ Refactor `bad_config_loader.cpp` so that:
     - Reads the file.
     - Validates the contents.
     - Signals errors using your chosen API.
-- The loader does **not** log or print errors. It only returns them.
-- Invariants are documented and enforced with assertions or similar checks.
+- The loader signals failures through the chosen API. The caller owns logging, messages, and fallback decisions.
+- Start with a valid file and a file with a negative dimension. Switch to Part 4 as soon as the new declaration is in place, then work through the remaining cases one test at a time.
 
-You may want to split the logic into helper functions, for example:
-
-```cpp
-auto parse_config(std::istream& in)
-    -> ConfigResult; // or expected<Config, ConfigError>
-```
+Separating file I/O from parsing is an optional refactoring once the tests pass.
 
 ---
 
-### **Part 4 – Handle Errors at the Boundary**
+### **Part 4 – Add Tests**
 
-Look at `main.cpp` in the demo project. Currently it uses the old API in a very naive way.
+Adapt the baseline Google Test cases in `tests/test.cpp` to your chosen interface. Build the **tests** project and run the test you are working on in **Test Explorer**. Use the existing fixture paths.
 
-Update `main.cpp` to:
+| Fixture | What to check |
+|---|---|
+| `config_ok.txt` | Success and all three config fields |
+| `does_not_exist.txt` | `ConfigError::CannotOpen` |
+| `config_malformed.txt` | `ConfigError::ParseError` |
+| `config_missing_field.txt` | `ConfigError::MissingField` |
+| `config_invalid_value.txt` | `ConfigError::InvalidValue` |
 
-- Call your new `load_config` API.
-- Handle success and failure explicitly.
-- Decide what to do on failure:
-    - Print a user-friendly message?
-    - Fall back to default values?
-    - Exit the program?
+With `std::expected`, assert that a failure result has no value before reading `error()`. With exceptions, fail the test if the call returns normally, then catch `const ConfigLoadException&` and check its `code()`. Checking only the exception type leaves the four failure cases indistinguishable.
 
-Make that decision explicit in the code.
+Get the valid and invalid-value cases passing first. Then work through the other failures and run the full suite.
 
 ---
 
-### **Part 5 – Add Tests**
+### **Part 5 – Handle Errors at the Boundary**
 
-In `test/tests.cpp` you will find a Google Test harness.
+Update `main()` in `demo/demo.cpp` to call your new API. For this demo, print the loaded settings and exit successfully on success. On failure, print a useful message and return a failure exit status.
 
-Your tasks:
-- Add tests that cover:
-    - Loading `config_ok.txt` successfully.
-    - Failing with the correct error for:
-        - Missing file (e.g., `data/does_not_exist.txt`).
-        - `config_malformed.txt`.
-        - `config_missing_field.txt`.
-        - `config_invalid_value.txt`.
-
-It is important to tests both success and failure paths! Remember than you can test for asserts with `EXPECT_DEATH` and there are similar tests for exceptions too. Browse the Google Test Primer for inspiration.
+Build the whole solution. Run the demo with `data/config_ok.txt` and `data/config_invalid_value.txt` by changing the path passed to the loader. Use the demo to check what the user sees, and the tests to check the loader's result.
 
 ---
 
