@@ -49,7 +49,7 @@ std::expected<Config, ConfigError> load_config(const std::string& path)
     if (!in) {
         std::cerr << "Failed to read title from config file: " << path << "\n";
         g_config = Config{800, 600, "Default Title"};
-        return std::unexpected(ConfigError::ParseError);
+        return std::unexpected(ConfigError::MissingField);
     }
 
     // Minimal validation (also intentionally weak).
