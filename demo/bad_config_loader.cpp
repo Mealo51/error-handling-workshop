@@ -48,7 +48,6 @@ Config load_config(const std::string& path)
     // Minimal validation (also intentionally weak).
     if (width <= 0 || height <= 0) {
 		throw(ConfigLoadException(ConfigError::InvalidValue, "Invalid resolution in config file: " + std::to_string(width) + "x" + std::to_string(height)));
-
     }
 
     if (title.empty()) {
