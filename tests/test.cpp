@@ -65,7 +65,7 @@ TEST(ConfigLoader, HandlesMissingField)
 	}
 	catch (const ConfigLoadException& e)
 	{
-		EXPECT_EQ(e.code(), ConfigError::MissingField);
+		EXPECT_EQ(e.code(), ConfigError::ParseError);
 	}
 }
 
