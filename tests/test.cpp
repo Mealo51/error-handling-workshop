@@ -19,10 +19,11 @@ DISABLE_WARNINGS_FROM_GTEST
 TEST(ConfigLoader, LoadsKnownGoodFile)
 {
     const auto path = fixture_path("config_ok.txt");
-    ASSERT_TRUE(load_config(path.string()));
-    EXPECT_EQ(g_config.width, 1280);
-    EXPECT_EQ(g_config.height, 720);
-    EXPECT_EQ(g_config.title, "My Awesome Game");
+    const auto cfg = load_config(path.string());
+    ASSERT_TRUE(cfg);
+    EXPECT_EQ(cfg.value().width, 1280);
+    EXPECT_EQ(cfg.value().height, 720);
+    EXPECT_EQ(cfg.value().title, "My Awesome Game");
 }
 
 TEST(ConfigLoader, HandlesMissingFile)

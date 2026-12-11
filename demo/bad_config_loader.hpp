@@ -27,10 +27,6 @@ private:
     ConfigError code_;
 };
 
-// Global configuration object used by the bad implementation.
-// Part of the exercise is to get rid of this.
-extern Config g_config;
-
 // Loads configuration from a text file.
 //
 // Returns true on success, false on failure.

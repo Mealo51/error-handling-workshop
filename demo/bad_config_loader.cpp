@@ -8,8 +8,6 @@
 // the error handling API and implementation of the config loader to make it robust, 
 // easy to use and idiomatic.
 
-// Intentionally global. Students should remove this.
-Config g_config{800, 600, "Default Title"};
 
 // Very naive, intentionally poor implementation.
 // - Uses a global Config.
@@ -20,6 +18,8 @@ Config g_config{800, 600, "Default Title"};
 //      or even std::filesystem::path
 std::expected<Config, ConfigError> load_config(const std::string& path)
 {
+    Config g_config{ 800, 600, "Default Title" };
+
     std::ifstream in(path);
     if (!in) {
         std::cerr << "Failed to open config file: " << path << "\n";
