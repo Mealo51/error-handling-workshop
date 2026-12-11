@@ -32,4 +32,4 @@ private:
 // Returns true on success, false on failure.
 // On success, g_config is updated.
 // On failure, g_config may be modified or left with default values.
-std::expected<Config, ConfigError> load_config(const std::string& path);
+Config load_config(const std::string& path);

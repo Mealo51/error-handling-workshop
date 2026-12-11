@@ -2,7 +2,6 @@
 #include <string>
 #include <fstream>
 #include <iostream>
-#include <expected>
 
 // NOTE FOR STUDENTS: This file is intentionally poor. Your task is to redesign
 // the error handling API and implementation of the config loader to make it robust, 
@@ -16,7 +15,7 @@
 // - Mixes loading, validation, defaults, and logging.
 // - Minor nits: takes string, should prefer std::string_view
 //      or even std::filesystem::path
-std::expected<Config, ConfigError> load_config(const std::string& path)
+Config load_config(const std::string& path)
 {
     Config config{ 800, 600, "Default Title" };
 
@@ -24,7 +23,7 @@ std::expected<Config, ConfigError> load_config(const std::string& path)
     if (!in) {
         std::cerr << "Failed to open config file: " << path << "\n";
         config = Config{800, 600, "Default Title"};
-        return std::unexpected(ConfigError::CannotOpen);
+		throw ConfigLoadException(ConfigError::CannotOpen, "Failed to open config file: " + path);
     }
 
     int width = 0;
@@ -39,7 +38,7 @@ std::expected<Config, ConfigError> load_config(const std::string& path)
     if (!in) {
         std::cerr << "Failed to read width/height from config file: " << path << "\n";
         config = Config{800, 600, "Default Title"};
-        return std::unexpected(ConfigError::ParseError);
+		throw ConfigLoadException(ConfigError::ParseError, "Failed to read width/height from config file: " + path);
     }
 
     // Consume the end of line and then read the title line.
@@ -49,7 +48,7 @@ std::expected<Config, ConfigError> load_config(const std::string& path)
     if (!in) {
         std::cerr << "Failed to read title from config file: " << path << "\n";
         config = Config{800, 600, "Default Title"};
-        return std::unexpected(ConfigError::MissingField);
+		throw(ConfigLoadException(ConfigError::ParseError, "Failed to read title from config file: " + path));
     }
 
     // Minimal validation (also intentionally weak).
@@ -58,7 +57,7 @@ std::expected<Config, ConfigError> load_config(const std::string& path)
                   << width << "x" << height << "\n";
         // Still returns false, but we also silently overwrite with defaults.
         config = Config{800, 600, "Default Title"};
-        return std::unexpected(ConfigError::InvalidValue);
+		throw(ConfigLoadException(ConfigError::InvalidValue, "Invalid resolution in config file: " + std::to_string(width) + "x" + std::to_string(height)));
     }
 
     if (title.empty()) {
