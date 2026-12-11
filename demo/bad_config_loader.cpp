@@ -71,5 +71,5 @@ std::expected<Config, ConfigError> load_config(const std::string& path)
     g_config.height = height;
     g_config.title = title;
 
-    return Config{width, height, title};
+    return g_config;
 }

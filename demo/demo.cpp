@@ -19,7 +19,6 @@ int main(){
     std::println("  title:  {}", cfg.value().title);    
 
     // TODO in the workshop:
-    // - Remove g_config.
     // - Change main() to use your new API.
     // - Handle errors explicitly here.
 
