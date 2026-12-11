@@ -18,12 +18,12 @@
 //      or even std::filesystem::path
 std::expected<Config, ConfigError> load_config(const std::string& path)
 {
-    Config g_config{ 800, 600, "Default Title" };
+    Config config{ 800, 600, "Default Title" };
 
     std::ifstream in(path);
     if (!in) {
         std::cerr << "Failed to open config file: " << path << "\n";
-        g_config = Config{800, 600, "Default Title"};
+        config = Config{800, 600, "Default Title"};
         return std::unexpected(ConfigError::CannotOpen);
     }
 
@@ -38,8 +38,8 @@ std::expected<Config, ConfigError> load_config(const std::string& path)
 
     if (!in) {
         std::cerr << "Failed to read width/height from config file: " << path << "\n";
-        g_config = Config{800, 600, "Default Title"};
-        return std::unexpected(ConfigError::InvalidValue);
+        config = Config{800, 600, "Default Title"};
+        return std::unexpected(ConfigError::ParseError);
     }
 
     // Consume the end of line and then read the title line.
@@ -48,7 +48,7 @@ std::expected<Config, ConfigError> load_config(const std::string& path)
 
     if (!in) {
         std::cerr << "Failed to read title from config file: " << path << "\n";
-        g_config = Config{800, 600, "Default Title"};
+        config = Config{800, 600, "Default Title"};
         return std::unexpected(ConfigError::MissingField);
     }
 
@@ -57,7 +57,7 @@ std::expected<Config, ConfigError> load_config(const std::string& path)
         std::cerr << "Invalid resolution in config file: "
                   << width << "x" << height << "\n";
         // Still returns false, but we also silently overwrite with defaults.
-        g_config = Config{800, 600, "Default Title"};
+        config = Config{800, 600, "Default Title"};
         return std::unexpected(ConfigError::InvalidValue);
     }
 
@@ -67,9 +67,9 @@ std::expected<Config, ConfigError> load_config(const std::string& path)
         title = "Untitled Game";
     }
 
-    g_config.width = width;
-    g_config.height = height;
-    g_config.title = title;
+    config.width = width;
+    config.height = height;
+    config.title = title;
 
-    return g_config;
+    return config;
 }
