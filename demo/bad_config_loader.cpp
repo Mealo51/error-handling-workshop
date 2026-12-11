@@ -53,11 +53,11 @@ Config load_config(const std::string& path)
 
     // Minimal validation (also intentionally weak).
     if (width <= 0 || height <= 0) {
-        std::cerr << "Invalid resolution in config file: "
-                  << width << "x" << height << "\n";
-        // Still returns false, but we also silently overwrite with defaults.
-        config = Config{800, 600, "Default Title"};
 		throw(ConfigLoadException(ConfigError::InvalidValue, "Invalid resolution in config file: " + std::to_string(width) + "x" + std::to_string(height)));
+            //std::cerr << "Invalid resolution in config file: "
+            //          << width << "x" << height << "\n";
+            //// Still returns false, but we also silently overwrite with defaults.
+            //config = Config{800, 600, "Default Title"};
     }
 
     if (title.empty()) {

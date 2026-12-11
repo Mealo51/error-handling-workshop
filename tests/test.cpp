@@ -62,7 +62,6 @@ TEST(ConfigLoader, HandlesMissingField)
 	try
 	{
 		const auto cfg = load_config(path.string());
-
 	}
 	catch (const ConfigLoadException& e)
 	{
