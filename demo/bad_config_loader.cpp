@@ -2,6 +2,7 @@
 #include <string>
 #include <fstream>
 #include <iostream>
+#include <expected>
 
 // NOTE FOR STUDENTS: This file is intentionally poor. Your task is to redesign
 // the error handling API and implementation of the config loader to make it robust, 
@@ -17,13 +18,13 @@ Config g_config{800, 600, "Default Title"};
 // - Mixes loading, validation, defaults, and logging.
 // - Minor nits: takes string, should prefer std::string_view
 //      or even std::filesystem::path
-bool load_config(const std::string& path)
+std::expected<Config, ConfigError> load_config(const std::string& path)
 {
     std::ifstream in(path);
     if (!in) {
         std::cerr << "Failed to open config file: " << path << "\n";
         g_config = Config{800, 600, "Default Title"};
-        return false;
+        return std::unexpected(ConfigError::CannotOpen);
     }
 
     int width = 0;
@@ -38,7 +39,7 @@ bool load_config(const std::string& path)
     if (!in) {
         std::cerr << "Failed to read width/height from config file: " << path << "\n";
         g_config = Config{800, 600, "Default Title"};
-        return false;
+        return std::unexpected(ConfigError::InvalidValue);
     }
 
     // Consume the end of line and then read the title line.
@@ -48,7 +49,7 @@ bool load_config(const std::string& path)
     if (!in) {
         std::cerr << "Failed to read title from config file: " << path << "\n";
         g_config = Config{800, 600, "Default Title"};
-        return false;
+        return std::unexpected(ConfigError::ParseError);
     }
 
     // Minimal validation (also intentionally weak).
@@ -57,7 +58,7 @@ bool load_config(const std::string& path)
                   << width << "x" << height << "\n";
         // Still returns false, but we also silently overwrite with defaults.
         g_config = Config{800, 600, "Default Title"};
-        return false;
+        return std::unexpected(ConfigError::InvalidValue);
     }
 
     if (title.empty()) {
@@ -70,5 +71,5 @@ bool load_config(const std::string& path)
     g_config.height = height;
     g_config.title = title;
 
-    return true;
+    return Config{width, height, title};
 }
